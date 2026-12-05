@@ -52,6 +52,16 @@ tr.est td{opacity:.55}
 tr.on.est td{opacity:1}
 .rb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px}
 .rb small{color:var(--mut)}
+.rr{display:flex;gap:6px;align-items:flex-start}
+.rr .x{margin-top:8px;flex:none}
+.rr .rb{flex:1}
+.inner{margin:12px 0 0;padding:8px 12px}
+.rdet{margin-top:10px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;font-size:.9rem;white-space:pre-wrap}
+.rdet b{display:block;margin-bottom:2px}
+.rb.sel{border-color:var(--ac)}
+.rb span:first-child{min-width:0}
+.rb small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:9px 10px;width:100%;resize:vertical}
 .rb span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ac);font-weight:700;font-size:.9rem}
 </style>
 </head>
@@ -77,9 +87,18 @@ tr.on.est td{opacity:1}
 <div id="tdial" class="dial small"></div>
 </section>
 
-<section class="card"><b>레시피 예시 (코만단테 C40 클릭)</b>
+<section class="card"><b>레시피</b>
 <div id="rcp"></div>
-<p class="note">눌러서 입력값으로 불러오세요. 공개된 레시피 값이라 원두와 취향에 따라 달라져요.</p></section>
+<div id="rdet" class="rdet" hidden></div>
+<p class="note">눌러서 입력값으로 불러오세요. 예시 값은 공개된 레시피 기준이라 원두와 취향에 따라 달라져요. 내 레시피는 이 브라우저에 저장돼요.</p>
+<details class="inner"><summary>내 레시피 추가</summary>
+<div class="form">
+<div class="full"><label for="rn">레시피 이름</label><input id="rn" placeholder="예: 내 V60"></div>
+<div><label for="rg">그라인더</label><select id="rg"></select></div>
+<div><label for="rc">클릭 수</label><input id="rc" type="number" min="0" inputmode="numeric"></div>
+<div class="full"><label for="rm">메모 (선택)</label><textarea id="rm" rows="3" placeholder="예: V60 · 15g · 1:15, 맛 후기 등"></textarea></div>
+<div class="full"><button id="radd">레시피 추가</button> <button id="rrs">기본 레시피 복원</button> <span class="note" id="rmsg"></span></div>
+</div></details></section>
 
 <details id="rt"><summary>내 분쇄도 표 (500~1200µm)</summary>
 <div class="sc"><table><thead><tr><th>µm</th><th>Femobook A2</th><th>코만단테 C40</th></tr></thead><tbody id="rtb"></tbody></table></div>
@@ -187,6 +206,7 @@ function fill(){
   $(id).innerHTML=all().map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
   $(id).value=S[k];
  }
+ const rv=$('rg').value;$('rg').innerHTML=all().map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');$('rg').value=G(rv)?rv:S.src;
 }
 const other=id=>all().find(g=>g.id!==id).id;
 function pair(a,b){
@@ -226,20 +246,42 @@ $('add').onclick=()=>{
  fill();settings();$('fmsg').textContent=`${n} 추가됨`;
 };
 
-const RCP=[
- {n:'테츠 카스야 4:6',c:30,r:'30',t:'V60 · 1:15'},
- {n:'테츠 카스야 10푸어',c:42,r:'40~45',t:'V60 · 아주 굵게'},
- {n:'제임스 호프만 베러 1컵 V60',c:20,r:'약 20',t:'V60 · 15g'},
- {n:'제임스 호프만 얼티밋 에어로프레스',c:21,r:'20~22',t:'에어로프레스 · 인버티드'}
+const RCP0=[
+ {n:'테츠 카스야 4:6',g:'c40',c:30,r:'30',t:'V60 · 커피:물 1:15 (예: 20g/300g)\n첫 40%(120g)로 산미·단맛 균형을, 나머지 60%로 농도를 조절해요. 2016 월드 브루어스컵 우승 레시피.\n시거나 약하면 조금 더 곱게, 쓰거나 3분 30초를 넘게 걸리면 조금 더 굵게.'},
+ {n:'테츠 카스야 10푸어',g:'c40',c:42,r:'40~45',t:'V60 · 아주 굵게 갈아 물을 작게 여러 번 나눠 붓는 방식\n4:6의 후속 레시피로, 바디감 있고 달콤한 맛이 나요.\n약하거나 시면 몇 클릭 더 곱게. 40~45클릭의 중간값 42를 불러오고, 내 표 범위 밖이라 추정값이에요.'}
 ];
+let R=null,selR=null,armR=null;
+try{const s=localStorage.getItem('gc_rcp2');if(s!==null)R=JSON.parse(s);else R=RCP0.concat(JSON.parse(localStorage.getItem('gc_rcp')||'[]'))}catch(e){}
+if(!Array.isArray(R))R=RCP0.slice();
+const saveR=()=>{try{localStorage.setItem('gc_rcp2',JSON.stringify(R))}catch(e){}};
 function recipes(){
- const d=G(S.dst),c=G('c40');
- $('rcp').innerHTML=RCP.map((x,i)=>{
-  const conv=d.id==='c40'?'':` → ${esc(d.name)} ${Math.round(clamp(cl(d,um(c,x.c)),0,d.max))}`;
-  return `<button class="rb" data-i="${i}"><span><b>${x.n}</b><br><small>${x.t}</small></span><span>C40 ${x.r}${conv}</span></button>`}).join('');
+ const d=G(S.dst);
+ $('rcp').innerHTML=R.length?R.map((x,i)=>{
+  const g=G(x.g);if(!g)return'';
+  const conv=g.id===d.id?'':` → ${esc(d.name)} ${Math.round(clamp(cl(d,um(g,x.c)),0,d.max))}`;
+  return `<div class="rr"><button class="rb${i===selR?' sel':''}" data-i="${i}"><span><b>${esc(x.n)}</b><small>${esc((x.t||'').split('\n')[0])}</small></span><span>${esc(g.name)} ${esc(x.r||x.c)}${conv}</span></button><button class="x" data-del="${i}">${armR===i?'한 번 더 누르면 삭제':'삭제'}</button></div>`}).join(''):'<p class="note">레시피가 없어요. 아래에서 추가하세요.</p>';
+ const x=R[selR],g=x&&G(x.g);
+ $('rdet').hidden=!g;
+ if(g)$('rdet').innerHTML=`<b>${esc(x.n)}</b>${esc(g.name)} ${esc(x.r||x.c)}클릭 (≈ ${Math.round(um(g,x.c))} µm)\n${x.t?esc(x.t):'메모 없음'}`;
 }
-$('rcp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=RCP[+b.dataset.i];if(S.src!=='c40')pair('c40',S.dst==='c40'?other('c40'):S.dst);setV(x.c)};
+$('rcp').onclick=e=>{
+ const dl=e.target.closest('[data-del]');
+ if(dl){const i=+dl.dataset.del;
+  if(armR!==i){armR=i;clearTimeout(window._ra);window._ra=setTimeout(()=>{armR=null;recipes()},3000);recipes();return}
+  R.splice(i,1);saveR();armR=null;selR=null;recipes();return}
+ const b=e.target.closest('.rb');if(!b)return;
+ armR=null;const i=+b.dataset.i,x=R[i];if(!x||!G(x.g))return;
+ selR=i;
+ if(S.src!==x.g)pair(x.g,S.dst===x.g?other(x.g):S.dst);
+ setV(x.c)};
 $('rtb').innerHTML=G('a2').pts.map((p,i)=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${G('c40').pts[i][1]}</td></tr>`).join('');
+$('radd').onclick=()=>{
+ const n=$('rn').value.trim(),c=Math.round($('rc').value),g=$('rg').value;
+ if(!n||$('rc').value===''||!(c>=0)){$('rmsg').textContent='이름과 클릭 수를 입력해 주세요.';return}
+ R.push({n,g,c,r:String(c),t:$('rm').value.trim()});saveR();
+ $('rn').value=$('rc').value=$('rm').value='';$('rmsg').textContent=`${n} 추가됨`;recipes();
+};
+$('rrs').onclick=()=>{RCP0.forEach(x=>{if(!R.some(y=>y.n===x.n&&y.g===x.g))R.push({...x})});saveR();$('rmsg').textContent='기본 레시피를 복원했어요';recipes()};
 fill();build();settings();
 </script>
 </body>
