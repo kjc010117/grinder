@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>커피 분쇄도 변환기</title>
+<style>
+:root{--bg:#eceff0;--card:#fff;--tx:#17262a;--mut:#5d6f73;--ac:#12706b;--ln:#cfd8da;--warn:#b0471a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1517;--card:#172023;--tx:#e6eeee;--mut:#8ea3a6;--ac:#5fc4bb;--ln:#2b393c;--warn:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1517;--card:#172023;--tx:#e6eeee;--mut:#8ea3a6;--ac:#5fc4bb;--ln:#2b393c;--warn:#f0a070;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:1.35rem;margin:8px 0 14px;letter-spacing:-.01em}
+.sel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
+select,input,button{font:inherit;color:inherit}
+select,input{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
+button{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#sw{font-size:1.2rem;padding:6px 12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:12px}
+label{font-size:.85rem;color:var(--mut)}
+.num{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;margin:6px 0}
+.num input{text-align:center;font-size:1.6rem;font-weight:700;padding:6px}
+.num button{font-size:1.3rem}
+.mu{color:var(--mut);font-size:.9rem;text-align:center}
+.dial{width:min(100%,260px);margin:12px auto 0;color:var(--tx)}
+.dial.small{width:130px}
+.dial svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.hint{margin:6px 0 0;text-align:center;font-size:.8rem;color:var(--mut)}
+.res{text-align:center;border-color:var(--ac)}
+.big{font-size:3.4rem;font-weight:800;line-height:1.1;color:var(--ac)}
+.warn{color:var(--warn);font-size:.9rem;min-height:1.3em}
+details{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600}
+.sc{max-height:300px;overflow:auto;margin-top:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--ln)}
+th{position:sticky;top:0;background:var(--card);font-size:.8rem;color:var(--mut)}
+tr.on td{background:var(--ac);color:var(--card);font-weight:700}
+tbody tr{cursor:pointer}
+.cr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:.9rem}
+.cr input{width:80px;text-align:right;padding:5px 6px}
+.x{padding:2px 8px;font-size:.75rem;margin-left:6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.form .full{grid-column:1/-1}
+.form label{display:block}
+.note{font-size:.78rem;color:var(--mut)}
+tr.est td{opacity:.55}
+tr.on.est td{opacity:1}
+.rb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px}
+.rb small{color:var(--mut)}
+.rb span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ac);font-weight:700;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>커피 분쇄도 변환기</h1>
+<div class="sel"><select id="ss" aria-label="입력 그라인더"></select><button id="sw" title="방향 전환" aria-label="방향 전환">⇄</button><select id="ds" aria-label="결과 그라인더"></select></div>
+
+<section class="card">
+<label for="in" id="inl"></label>
+<div class="num"><button id="m" aria-label="1클릭 줄이기">−</button><input id="in" type="number" inputmode="numeric" step="1" min="0"><button id="p" aria-label="1클릭 늘리기">+</button></div>
+<div class="mu" id="smu"></div>
+<div id="dial" class="dial"></div>
+<p class="hint">다이얼을 돌리거나 위 숫자를 입력하세요. 두 입력은 함께 움직여요.</p>
+</section>
+
+<section class="card res">
+<div class="mu" id="rl"></div>
+<div class="big" id="big">0</div>
+<div class="mu" id="rd"></div>
+<div class="warn" id="warn"></div>
+<div class="note" id="est"></div>
+<div id="tdial" class="dial small"></div>
+</section>
+
+<section class="card"><b>레시피 예시 (코만단테 C40 클릭)</b>
+<div id="rcp"></div>
+<p class="note">눌러서 입력값으로 불러오세요. 공개된 레시피 값이라 원두와 취향에 따라 달라져요.</p></section>
+
+<details id="rt"><summary>내 분쇄도 표 (500~1200µm)</summary>
+<div class="sc"><table><thead><tr><th>µm</th><th>Femobook A2</th><th>코만단테 C40</th></tr></thead><tbody id="rtb"></tbody></table></div>
+</details>
+
+<details id="tb"><summary>클릭 ↔ 마이크론 기준표</summary>
+<div class="sc" id="sc"><table><thead><tr><th id="h1"></th><th>µm</th><th id="h3"></th></tr></thead><tbody id="tbd"></tbody></table></div>
+</details>
+
+<details id="st"><summary>µm 보정 · 그라인더 추가</summary>
+<p class="note">내 그라인더의 제로 점이나 체감이 다르면 µm 보정값을 넣어 맞출 수 있어요.</p>
+<div id="cals"></div>
+<div class="form">
+<div class="full"><label for="fn">새 그라인더 이름</label><input id="fn" placeholder="예: 1Zpresso K-Ultra"></div>
+<div><label for="fs">클릭당 µm</label><input id="fs" type="number" step="any" min="0"></div>
+<div><label for="fm">최대 클릭 수</label><input id="fm" type="number" min="1"></div>
+<div><label for="fc">1회전당 클릭 수</label><input id="fc" type="number" min="2" value="40"></div>
+<div><label for="fo">제로 µm 오프셋</label><input id="fo" type="number" step="any" value="0"></div>
+<div class="full"><button id="add">그라인더 추가</button> <span class="note" id="fmsg"></span></div>
+</div>
+</details>
+
+<p class="note">500~1200µm 구간은 직접 가져온 표의 값을 그대로 쓰고, 표 사이는 직선으로 보간해요. 표 밖(흐리게 표시)은 클릭당 공칭 간격(A2 약 18µm, C40 약 30µm)으로 이어서 추정한 값이에요. 변환 결과는 출발점으로 쓰고 맛을 보며 한두 클릭씩 조정하세요.</p>
+</div>
+
+<script>
+const BASE=[
+ {id:'a2',name:'Femobook A2',step:18,max:120,cpr:40,offset:0,pts:[[500,2],[550,5],[600,7],[650,8],[700,10],[750,15],[800,20],[850,30],[900,34],[950,37],[1000,40],[1050,50],[1100,53],[1150,55],[1200,58]]},
+ {id:'c40',name:'Comandante C40 MK4',step:30,max:45,cpr:12,offset:0,pts:[[500,13],[550,14],[600,15],[650,16],[700,17],[750,18],[800,19],[850,20],[900,21],[950,23],[1000,24],[1050,26],[1100,27],[1150,28],[1200,29]]}
+];
+let custom=[],cal={};
+try{custom=JSON.parse(localStorage.getItem('gc_custom')||'[]');cal=JSON.parse(localStorage.getItem('gc_cal')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('gc_custom',JSON.stringify(custom));localStorage.setItem('gc_cal',JSON.stringify(cal))}catch(e){}};
+const all=()=>BASE.concat(custom),G=id=>all().find(g=>g.id===id);
+const raw=(g,c)=>{const p=g.pts;if(!p)return g.offset+c*g.step;const n=p.length;if(c<=p[0][1])return p[0][0]-(p[0][1]-c)*g.step;if(c>=p[n-1][1])return p[n-1][0]+(c-p[n-1][1])*g.step;let k=1;while(p[k][1]<c)k++;const a=p[k-1],b=p[k];return a[0]+(c-a[1])*(b[0]-a[0])/(b[1]-a[1])};
+const inv=(g,u)=>{const p=g.pts;if(!p)return(u-g.offset)/g.step;const n=p.length;if(u<=p[0][0])return p[0][1]-(p[0][0]-u)/g.step;if(u>=p[n-1][0])return p[n-1][1]+(u-p[n-1][0])/g.step;let k=1;while(p[k][0]<u)k++;const a=p[k-1],b=p[k];return a[1]+(u-a[0])*(b[1]-a[1])/(b[0]-a[0])};
+const inT=(g,c)=>!g.pts||(c>=g.pts[0][1]&&c<=g.pts[g.pts.length-1][1]);
+const um=(g,c)=>raw(g,c)+(cal[g.id]||0);
+const cl=(g,u)=>inv(g,u-(cal[g.id]||0));
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={src:'c40',dst:'a2',v:20},sd,td;
+
+function mkDial(host,g,interactive,onchg){
+ const n=g.cpr,mj=n<=12?1:5;let t='';
+ for(let i=0;i<n;i++){const a=i*360/n,M=i%mj===0;
+  t+=`<line x1="120" y1="18" x2="120" y2="${M?34:27}" stroke="currentColor" stroke-width="${M?2.2:1.2}" transform="rotate(${a} 120 120)"/>`;
+  if(M)t+=`<text x="120" y="54" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(${a} 120 120)">${i}</text>`}
+ host.innerHTML=`<svg viewBox="0 0 240 240" tabindex="${interactive?0:-1}" role="slider" aria-label="${esc(g.name)} 다이얼" aria-valuemin="0" aria-valuemax="${g.max}"><g class="rg"><circle cx="120" cy="120" r="112" fill="var(--card)" stroke="var(--ln)" stroke-width="2"/>${t}</g><polygon points="111,2 129,2 120,18" fill="var(--ac)"/><circle cx="120" cy="120" r="46" fill="var(--bg)" stroke="var(--ln)"/><text class="hv" x="120" y="128" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor"></text><text class="hs" x="120" y="150" text-anchor="middle" font-size="11" fill="var(--mut)"></text></svg>`;
+ const svg=host.firstChild,rg=svg.querySelector('.rg'),hv=svg.querySelector('.hv'),hs=svg.querySelector('.hs');
+ const draw=f=>{rg.setAttribute('transform',`rotate(${f/n*360} 120 120)`);const v=Math.round(f);hv.textContent=v;hs.textContent=`${Math.floor(v/n)}회전 + ${v%n}`;svg.setAttribute('aria-valuenow',v)};
+ let fv=0,drag=null;
+ const api={set(v){if(drag)return;fv=v;draw(v)}};
+ if(!interactive){svg.style.pointerEvents='none';svg.style.cursor='default';return api}
+ const ang=e=>{const r=svg.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+ svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drag={a:ang(e)}};
+ svg.onpointermove=e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;fv=clamp(fv+d/360*n,0,g.max);draw(fv);onchg(Math.round(fv))};
+ svg.onpointerup=svg.onpointercancel=()=>{if(!drag)return;drag=null;api.set(Math.round(fv))};
+ svg.onkeydown=e=>{const k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();onchg(clamp(Math.round(fv)+k,0,g.max))}};
+ return api;
+}
+
+function setV(v){
+ const s=G(S.src);v=clamp(Math.round(+v||0),0,s.max);
+ if(v!==S.v&&navigator.vibrate)try{navigator.vibrate(4)}catch(e){}
+ S.v=v;render();
+}
+
+function render(){
+ const s=G(S.src),d=G(S.dst),u=um(s,S.v),x=cl(d,u),r=Math.round(x),rc=clamp(r,0,d.max);
+ $('inl').textContent=`${s.name} 클릭 (0~${s.max})`;$('in').max=s.max;
+ if(document.activeElement!==$('in'))$('in').value=S.v;
+ $('smu').textContent=`≈ ${Math.round(u)} µm`;
+ sd.set(S.v);
+ $('rl').textContent=`${d.name} 클릭`;$('big').textContent=rc;
+ const df=um(d,rc)-u;
+ $('rd').textContent=`정확값 ${x.toFixed(1)} 클릭 · ${Math.round(um(d,rc))} µm (${df>=0?'+':''}${Math.round(df)} µm)`;
+ $('warn').textContent=r!==rc?`범위를 벗어났어요 (${d.name}: 0~${d.max}클릭)`:'';
+ $('est').textContent=(!inT(s,S.v)||!inT(d,x))?'내 표(500~1200µm) 밖이라 공칭 간격으로 추정한 값이에요.':'';
+ td.set(rc);
+ recipes();
+ table();
+}
+
+function table(first){
+ if(!$('tb').open)return;
+ const s=G(S.src),d=G(S.dst);
+ $('h1').textContent=s.name+' 클릭';$('h3').textContent=d.name+' 클릭';
+ let h='';
+ for(let c=0;c<=s.max;c++){const x=cl(d,um(s,c));
+  h+=`<tr class="${c===S.v?'on':''}${inT(s,c)?'':' est'}" data-c="${c}"><td>${c}</td><td>${Math.round(um(s,c))}</td><td>${x<-.5||x>d.max+.5?'—':x.toFixed(1)}</td></tr>`}
+ $('tbd').innerHTML=h;
+ if(first){const on=$('tbd').querySelector('.on');if(on)$('sc').scrollTop=on.offsetTop-$('sc').clientHeight/2}
+}
+
+function build(){
+ const s=G(S.src),d=G(S.dst);
+ sd=mkDial($('dial'),s,true,v=>setV(v));
+ td=mkDial($('tdial'),d,false);
+ render();
+}
+function fill(){
+ for(const[id,k]of[['ss','src'],['ds','dst']]){
+  $(id).innerHTML=all().map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  $(id).value=S[k];
+ }
+}
+const other=id=>all().find(g=>g.id!==id).id;
+function pair(a,b){
+ const u=um(G(S.src),S.v);
+ S.src=a;S.dst=b;S.v=clamp(Math.round(cl(G(a),u)),0,G(a).max);
+ fill();build();
+}
+$('ss').onchange=e=>{const v=e.target.value;pair(v,v===S.dst?other(v):S.dst)};
+$('ds').onchange=e=>{const v=e.target.value;pair(v===S.src?other(v):S.src,v)};
+$('sw').onclick=()=>{
+ const s=G(S.src),d=G(S.dst),r=clamp(Math.round(cl(d,um(s,S.v))),0,d.max);
+ S={src:d.id,dst:s.id,v:r};fill();build();
+};
+$('in').oninput=e=>{if(e.target.value!=='')setV(e.target.value)};
+$('in').onblur=()=>{$('in').value=S.v};
+$('m').onclick=()=>setV(S.v-1);
+$('p').onclick=()=>setV(S.v+1);
+$('tb').ontoggle=()=>table(true);
+$('tbd').onclick=e=>{const tr=e.target.closest('tr');if(tr)setV(+tr.dataset.c)};
+
+function settings(){
+ $('cals').innerHTML=all().map(g=>`<div class="cr"><span>${esc(g.name)}${g.custom?` <button class="x" data-del="${g.id}">삭제</button>`:''}</span><span><input type="number" step="any" data-cal="${g.id}" value="${cal[g.id]||0}" aria-label="${esc(g.name)} µm 보정"> µm</span></div>`).join('');
+}
+$('cals').onchange=e=>{const id=e.target.dataset.cal;if(!id)return;cal[id]=+e.target.value||0;save();render()};
+$('cals').onclick=e=>{
+ const id=e.target.dataset.del;if(!id)return;
+ custom=custom.filter(g=>g.id!==id);delete cal[id];save();
+ const a=S.src===id?other(id):S.src;let b=S.dst===id?other(id):S.dst;if(a===b)b=other(a);
+ if(S.src===id){S.src=a;S.v=0}S.dst=b;
+ fill();build();settings();
+};
+$('add').onclick=()=>{
+ const n=$('fn').value.trim(),st=+$('fs').value,mx=Math.round($('fm').value),cp=clamp(Math.round($('fc').value)||40,2,120),of=+$('fo').value||0;
+ if(!n||!(st>0)||!(mx>0)){$('fmsg').textContent='이름, 클릭당 µm, 최대 클릭 수를 입력해 주세요.';return}
+ custom.push({id:'u'+Date.now(),name:n,step:st,max:mx,cpr:cp,offset:of,custom:true});
+ save();['fn','fs','fm'].forEach(i=>$(i).value='');
+ fill();settings();$('fmsg').textContent=`${n} 추가됨`;
+};
+
+const RCP=[
+ {n:'테츠 카스야 4:6',c:30,r:'30',t:'V60 · 1:15'},
+ {n:'테츠 카스야 10푸어',c:42,r:'40~45',t:'V60 · 아주 굵게'},
+ {n:'제임스 호프만 베러 1컵 V60',c:20,r:'약 20',t:'V60 · 15g'},
+ {n:'제임스 호프만 얼티밋 에어로프레스',c:21,r:'20~22',t:'에어로프레스 · 인버티드'}
+];
+function recipes(){
+ const d=G(S.dst),c=G('c40');
+ $('rcp').innerHTML=RCP.map((x,i)=>{
+  const conv=d.id==='c40'?'':` → ${esc(d.name)} ${Math.round(clamp(cl(d,um(c,x.c)),0,d.max))}`;
+  return `<button class="rb" data-i="${i}"><span><b>${x.n}</b><br><small>${x.t}</small></span><span>C40 ${x.r}${conv}</span></button>`}).join('');
+}
+$('rcp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=RCP[+b.dataset.i];if(S.src!=='c40')pair('c40',S.dst==='c40'?other('c40'):S.dst);setV(x.c)};
+$('rtb').innerHTML=G('a2').pts.map((p,i)=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${G('c40').pts[i][1]}</td></tr>`).join('');
+fill();build();settings();
+</script>
+</body>
+</html>
